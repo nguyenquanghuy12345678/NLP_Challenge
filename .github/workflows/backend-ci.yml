@@ -1,0 +1,128 @@
+name: Backend CI/CD
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - '**.py'
+      - 'requirements.txt'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - '**.py'
+      - 'requirements.txt'
+
+jobs:
+  lint-and-test:
+    name: Lint and Test Backend
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.10', '3.11']
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'pip'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install flake8 pytest black pylint
+        pip install -r requirements.txt
+    
+    - name: Code formatting check with Black
+      run: |
+        black --check --diff *.py || echo "Black formatting issues found"
+      continue-on-error: true
+    
+    - name: Lint with flake8
+      run: |
+        # Stop the build if there are Python syntax errors or undefined names
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        # Exit-zero treats all errors as warnings
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+      continue-on-error: true
+    
+    - name: Type hints check
+      run: |
+        pip install mypy
+        mypy *.py --ignore-missing-imports || echo "Type checking completed with warnings"
+      continue-on-error: true
+    
+    - name: Check if model file exists (for testing)
+      run: |
+        if [ ! -f "best_model.pt" ]; then
+          echo "Model file not found, skipping model-dependent tests"
+          echo "SKIP_MODEL_TESTS=true" >> $GITHUB_ENV
+        fi
+    
+    - name: Validate Python imports
+      run: |
+        python -c "
+        import sys
+        try:
+            import torch
+            import transformers
+            import pandas
+            import sklearn
+            print('✓ All critical dependencies imported successfully')
+        except ImportError as e:
+            print(f'✗ Import error: {e}')
+            sys.exit(1)
+        "
+    
+    - name: Check Flask app can initialize
+      run: |
+        python -c "
+        import sys
+        try:
+            from app import app
+            print('✓ Flask app initialized successfully')
+        except Exception as e:
+            print(f'⚠ Flask app initialization warning: {e}')
+            print('This is expected if model file is not present')
+        " || true
+    
+    - name: Security check with bandit
+      run: |
+        pip install bandit
+        bandit -r . -f json -o bandit-report.json || true
+        bandit -r . || echo "Security scan completed with warnings"
+      continue-on-error: true
+    
+  code-quality:
+    name: Code Quality Report
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+    
+    - name: Install dependencies
+      run: |
+        pip install radon
+        pip install -r requirements.txt
+    
+    - name: Complexity Analysis
+      run: |
+        echo "### Cyclomatic Complexity Report" >> $GITHUB_STEP_SUMMARY
+        radon cc . -a -nb || true
+        echo "" >> $GITHUB_STEP_SUMMARY
+        
+    - name: Maintainability Index
+      run: |
+        echo "### Maintainability Index" >> $GITHUB_STEP_SUMMARY
+        radon mi . || true

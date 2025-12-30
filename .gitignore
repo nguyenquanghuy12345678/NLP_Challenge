@@ -1,0 +1,75 @@
+# .gitignore
+
+# ==============================================
+# Virtual Environments (Mỗi máy phải tự cài)
+# ==============================================
+.venv/
+venv/
+ENV/
+env/
+.conda/
+
+# ==============================================
+# Dependencies (Mỗi máy phải tự cài)
+# ==============================================
+frontend/node_modules/
+
+# ==============================================
+# Build Artifacts (Tự động generate khi chạy)
+# ==============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+frontend/build/
+frontend/dist/
+*.egg-info/
+
+# ==============================================
+# IDE Settings (Mỗi người dùng IDE khác nhau)
+# ==============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ==============================================
+# OS Files (Tự động tạo bởi OS)
+# ==============================================
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ==============================================
+# Logs & Temporary Files
+# ==============================================
+*.log
+logs/
+*.tmp
+*.temp
+
+# ==============================================
+# Test Coverage Reports
+# ==============================================
+.pytest_cache/
+.coverage
+htmlcov/
+frontend/coverage/
+
+# ==============================================
+# Environment Variables (Có thể chứa secrets)
+# ==============================================
+.env
+.env.local
+.env.*.local
+secrets.yaml
+secrets.json
+
+# ==============================================
+# Cache Files
+# ==============================================
+.cache/
+.mypy_cache/
+frontend/.cache/
